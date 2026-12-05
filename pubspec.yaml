@@ -119,7 +119,11 @@ flutter:
 
 # Configuration for flutter_launcher_icons
 flutter_launcher_icons:
-  android: false
+  android: true
+  # Adaptive icon layers split from assets/icon.png so the bucket sits inside
+  # Android's safe zone instead of being cropped by the launcher mask.
+  adaptive_icon_background: "assets/icon_android_background.png"
+  adaptive_icon_foreground: "assets/icon_android_foreground.png"
   ios: true
   web:
     generate: true

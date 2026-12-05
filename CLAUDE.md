@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Flutter app for browsing AWS S3 and S3-compatible buckets (e.g. Exoscale), targeting **iOS and Web**. It connects directly to S3 using the `minio` package (S3-compatible client, so a custom `endpoint` can be supplied instead of AWS). Credentials are entered by the user and stored securely on-device — there is no backend server.
+A Flutter app for browsing AWS S3 and S3-compatible buckets (e.g. Exoscale), targeting **iOS, Android and Web**. It connects directly to S3 using the `minio` package (S3-compatible client, so a custom `endpoint` can be supplied instead of AWS). Credentials are entered by the user and stored securely on-device — there is no backend server.
 
 ## Commands
 
@@ -12,6 +12,7 @@ A Flutter app for browsing AWS S3 and S3-compatible buckets (e.g. Exoscale), tar
 flutter pub get               # install dependencies
 flutter run -d chrome         # run on Web
 flutter run -d ios            # run on iOS simulator/device (resolves Swift Package Manager deps automatically)
+flutter run -d <android-id>   # run on an Android device (`flutter devices` lists ids)
 
 flutter analyze                # lint (flutter_lints, configured in analysis_options.yaml)
 flutter test                   # run all tests
@@ -24,7 +25,7 @@ open ios/Runner.xcworkspace    # open iOS project directly in Xcode
 
 ### CI/CD (`.github/workflows/`)
 
-- `ci.yml` (every PR and push to `main`): Ubuntu runs `flutter analyze` + `flutter test`; macOS compiles the iOS app for the simulator and runs the native `RunnerTests` XCTest suite (`xcodebuild test`, scheme `Runner`).
+- `ci.yml` (every PR and push to `main`): Ubuntu runs `flutter analyze` + `flutter test`; macOS compiles the iOS app for the simulator and runs the native `RunnerTests` XCTest suite (`xcodebuild test`, scheme `Runner`); Ubuntu also builds a release Android APK (debug-signed, no secrets) and uploads it as the `s3-browser-android-apk` artifact.
 - `release-ios.yml` (tag `vX.Y.Z+N` matching `pubspec.yaml`'s `version`, or manual run): tests, then archives with automatic signing via an App Store Connect API key and uploads to TestFlight (`ios/ExportOptions.plist`). Needs repo secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` (Admin-role key).
 - `deploy-web.yml` (push to `main`): builds the web app and publishes it to GitHub Pages.
 - The Flutter version is pinned by `FLUTTER_VERSION` in each workflow's top-level `env:` (keep all three in sync). Bump it deliberately (fixing any new `flutter analyze` deprecations in the same change); an unpinned `stable` previously broke CI with new deprecation infos.
@@ -66,3 +67,5 @@ Two independent mechanisms exist and are easy to conflate:
 - **Inbound**: `SharedFilesService` + `main.dart`'s `_initSharedFilesHandler` detect files that were shared into the app (via the Share Extension) and route to `SharedUploadScreen` through the global `navigatorKey`, both on a startup delay and via a live callback.
 
 Both are no-ops on Web (`kIsWeb` early-return).
+
+**Android** implements the same method channels in `android/app/src/main/kotlin/com/otacon/s3_browser/MainActivity.kt`: the app itself is the share target (`ACTION_SEND`/`SEND_MULTIPLE` intent filters), copying shared `content://` URIs into the cache and returning their paths via `com.s3browser/shared_files`; the credentials channel is a deliberate no-op (no out-of-process extension needs them); `com.s3browser/video` opens the Media3-based `VideoPlayerActivity`. Running `dart run flutter_launcher_icons` regenerates iOS/Web icons too and rewrites some `project.pbxproj` settings — revert those if you only meant to change Android.
